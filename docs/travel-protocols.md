@@ -127,6 +127,38 @@ WS 帧 payload.buffer (base64)
 
 ---
 
+## 3.5 `BuyGoods`（购买行囊食物）
+
+请求 5 字节（`08 b1 ea 01 10 01`）：
+
+```
+1: 30001      // goods_id ← TravelFoodEntry.entry_id（配置 TravelFood.shop.goods_id）
+2: 1          // num 购买数量（上限 = shop.one_buy_count）
+```
+
+回包 855 字节（2026-12-12 20:24 宠物香肠实测），**顶层只有 3 段，field 1 是 `TravelData`**：
+
+```
+1: TravelData {              // 824B，与 §2 完全同构
+     1: {1: level=3, 2: exp=664}
+     2: trip（各狗的 state / 结束时间）
+     3: 8                    // 行程序号
+     4: {food: 8010011, toy: 70110003}
+     6: settle
+     7: [{8010011: 10}, {70110003: 2}]   // 投入后剩余库存
+     8: foods ×10
+   }
+2: get_items  [{id: 8010011, count: 1}]     // 获得：宠物香肠 ×1
+3: cost_items [{id: 1001,    count: 10000}] // 消耗：金币 10000
+```
+
+⚠️ **踩坑记录**：它与 `shoppb.BuyGoodsReply` 同形（1/2/3 三段），但 field 1 是 `TravelData` 而不是
+`GoodsInfo`。若按商城类型解，`GoodsInfo` 会把 824B 的 `TravelData` 当商品信息读，直接报
+`invalid wire type 6 at offset 127` —— 而服务端其实已经扣款发货，界面却弹「活动操作失败」。
+所以 travelpb 里单独定义了 `BuyGoodsRequest` / `BuyGoodsReply`（field 1 = `TravelData`）。
+
+---
+
 ## 4. `SendInvite`（邀请同行）
 
 请求 7 字节：`1: varint = 1007506548` → 好友 **uid**（与 `ListSentInvites` 回包 `1.1.1` 的 uid 同量级，实测）。
