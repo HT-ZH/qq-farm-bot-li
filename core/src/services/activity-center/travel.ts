@@ -156,7 +156,15 @@ function createTravelService(deps: any) {
         }
         const replyType = types[replyName];
         if (!replyType) fail(`协议类型缺失: ${replyName}`, 'TRAVEL_PROTO_MISSING');
-        return replyType.decode(body);
+        try {
+            return replyType.decode(body);
+        } catch (error: any) {
+            // 回包解析失败时把原始字节打出来：wire type 报错只说明字段定义对不上，
+            // 具体错在哪个字段必须看字节（2026-12-12 BuyGoods 回包就是这样定位的）。
+            const hex = Buffer.from(body).toString('hex');
+            console.warn(`[travel] ${method} 回包解析失败（${replyName}）: ${error?.message || error} len=${body.length} hex=${hex}`);
+            throw error;
+        }
     }
 
     function plainReply(reply: any): any {
@@ -1214,7 +1222,10 @@ function createTravelService(deps: any) {
         if (!Number.isFinite(count) || count < 1 || count > maxCount)
             fail(`购买数量需在 1 ~ ${maxCount} 之间`, 'TRAVEL_INPUT_INVALID');
         return serializeMutation(async () => {
-            const reply = await rpc('BuyGoods', 'BuyGoodsRequest', 'BuyGoodsReply', {
+            // 回包 field 1 是 TravelData 全量状态，不是商城的 GoodsInfo；
+            // 早先复用 shoppb.BuyGoodsReply 会在 offset 127 抛 invalid wire type 6
+            // （服务端已扣款发货，前端却报错），2026-12-12 按实测字节改用自己的类型。
+            const reply = await rpc('BuyGoods', 'TravelBuyGoodsRequest', 'TravelBuyGoodsReply', {
                 goods_id: Number(goodsId),
                 num: count,
             });

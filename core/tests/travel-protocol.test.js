@@ -22,6 +22,8 @@ const TYPE_NAMES = [
     'ListReceivedInvitesReply',
     'PlaceItemRequest',
     'PlaceItemReply',
+    'BuyGoodsRequest',
+    'BuyGoodsReply',
     'SendInviteRequest',
     'SendInviteReply',
     'ClaimLetterRequest',
@@ -845,4 +847,41 @@ test('玩具没库存时出发请求省略 toy 子消息', async () => {
     assert.equal(String(decoded.dog_id), '90031');
     assert.equal(decoded.toy, undefined, '没玩具就不发 field 2');
     assert.ok(!call.body.includes(0x12), '请求体里不应有 toy 的字段键');
+});
+
+test('BuyGoods 回包是 TravelData + 获得/消耗（不再误用商城 GoodsInfo）', async () => {
+    const types = await loadTypes();
+    // 2026-12-12 实网 855B：顶层只有 {1: TravelData(824B), 2: get_items, 3: cost_items}。
+    // 早先复用 shoppb.BuyGoodsReply（field 1 = GoodsInfo），解到 offset 127 就抛
+    // invalid wire type 6 —— 服务端已扣款发货，前端却弹「活动操作失败」。
+    const raw = hex(fixture.buyGoodsReplyHex);
+    assert.equal(raw.length, 855);
+    const reply = types.TravelBuyGoodsReply.toObject(types.TravelBuyGoodsReply.decode(raw), {
+        longs: String, arrays: true,
+    });
+    assert.equal(Number(reply.data.status), 8, 'field 1 是 TravelData：status = 第 8 趟');
+    assert.equal(String(reply.data.basic.level), '3');
+    assert.equal(String(reply.data.basic.exp), '664');
+    assert.equal(String(reply.data.placement.food.id), '8010011');
+    assert.equal((reply.data.foods || []).length, 10, '食物图鉴 10 条');
+    assert.equal(reply.get_items.length, 1);
+    assert.equal(String(reply.get_items[0].id), '8010011');
+    assert.equal(String(reply.get_items[0].count), '1');
+    assert.equal(String(reply.cost_items[0].id), '1001');
+    assert.equal(String(reply.cost_items[0].count), '10000');
+});
+
+test('购买行囊食物：按 TravelBuyGoodsReply 解包，返回获得与消耗', async () => {
+    const types = await loadTypes();
+    const h = buildHarness(types, { ...replies, BuyGoods: fixture.buyGoodsReplyHex });
+    const result = await h.service.buyTravelFood(undefined, '30001', 1);
+    assert.equal(result.ok, true);
+    assert.equal(String(result.gained[0].id), '8010011');
+    assert.equal(String(result.cost[0].id), '1001');
+    const sent = h.sent.find(entry => entry.method === 'BuyGoods');
+    const request = types.TravelBuyGoodsRequest.toObject(
+        types.TravelBuyGoodsRequest.decode(sent.body), { longs: String },
+    );
+    assert.equal(String(request.goods_id), '30001');
+    assert.equal(String(request.num), '1');
 });

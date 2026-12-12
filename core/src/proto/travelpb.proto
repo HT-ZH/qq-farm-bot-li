@@ -300,6 +300,25 @@ message PlaceItemReply {
     TravelData data = 1;
 }
 
+// 行囊食物购买（TravelService.BuyGoods）。
+// 2026-12-12 实测回包 855B，顶层只有 3 个字段：
+//   1 = TravelData 全量状态（824B，含 basic/trip/status/placement/settle/remaining/foods）
+//   2 = get_items   [{id: 8010011, count: 1}]      获得的食物
+//   3 = cost_items  [{id: 1001, count: 10000}]     消耗的金币
+// 结构与 shoppb.BuyGoodsReply 同形，但 field 1 是 TravelData 而不是 GoodsInfo：
+// 用 shoppb 的类型解会在 offset 127 报 invalid wire type 6（服务端确实执行成功，
+// 前端却弹错），所以这里单独定义一份。
+message BuyGoodsRequest {
+    int64 goods_id = 1;   // 商品 ID（TravelFoodEntry.entry_id，如 30001 宠物香肠）
+    int64 num = 2;        // 购买数量
+}
+
+message BuyGoodsReply {
+    TravelData data = 1;
+    repeated corepb.Item get_items = 2;
+    repeated corepb.Item cost_items = 3;
+}
+
 // 实测 7B：{1: bytes(5)}。field 1 是 length-delimited，内容是定长外置的
 // varint 编码 uid —— 抓包里 94cc8ae003 解出来正好是好友「风筝有风」的
 // uid 1006806548（与 ListSentInvites 的 friend.uid 对上）。所以这里不能用

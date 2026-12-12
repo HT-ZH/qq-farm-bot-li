@@ -96,6 +96,8 @@ async function loadProto(): Promise<void> {
         'TravelReceivedInvite',
         'PlaceItemRequest',
         'PlaceItemReply',
+        'BuyGoodsRequest',
+        'BuyGoodsReply',
         'SendInviteRequest',
         'SendInviteReply',
         'GrowthFundOperateRequest',

@@ -89,6 +89,8 @@ async function loadProto() {
         'TravelReceivedInvite',
         'PlaceItemRequest',
         'PlaceItemReply',
+        'BuyGoodsRequest',
+        'BuyGoodsReply',
         'SendInviteRequest',
         'SendInviteReply',
         'GrowthFundOperateRequest',
