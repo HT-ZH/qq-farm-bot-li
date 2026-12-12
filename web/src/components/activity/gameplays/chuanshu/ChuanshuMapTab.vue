@@ -7,7 +7,8 @@ const props = defineProps<{ activity: TravelActivityDto | null }>()
 
 const cities = computed<TravelCityDto[]>(() => props.activity?.cities ?? [])
 const discovered = computed(() => cities.value.filter(city => city.discovered).length)
-const hiddenCities = computed(() => cities.value.filter(city => city.hidden))
+/** 只有「还没发现」的隐藏地点才需要提示；已发现的会直接显示真名和彩色图标。 */
+const hiddenCities = computed(() => cities.value.filter(city => city.hidden && !city.discovered))
 const cardNames = (city: TravelCityDto) => city.cards.slice(0, 4).map(card => card.name)
 
 /** 未解锁统一用地图图集里的锁定图（彩色图只给已发现的城）。 */

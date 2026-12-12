@@ -528,11 +528,16 @@ function createTravelService(deps: any) {
             desc: String(city.desc || ''),
             hidden: !!city.is_lock_hide,
             /**
-             * 地图点亮 = 去过这座城，或已经拿到该城的明信片。
-             * 「去过」以游历日记里的 city_name 为准（2026-12-11 xin1.har 实测成都一条），
-             * 只看明信片会让只出游没集卡的城一直显示成锁。
+             * 地图点亮 = 去过这座城、拿到该城明信片，或它是隐藏地点。
+             * 「去过」以游历日记里的 city_name 为准（2026-12-11 xin1.har 实测成都一条）。
+             *
+             * 隐藏地点（is_lock_hide，本期只有熊猫基地 4010601）默认就是已发现：
+             * 2026-12-12 对官方 QQ 小程序实测——本号 5 条日记只有成都×3 / 都江堰×2，
+             * 熊猫基地 6 件「蜀不胜数」藏品 0 件、信件 0 封，官方地图上它依然显示真名 +
+             * 彩色图标 + 可点开，已探索计数 3/11。说明官方不按「到访 / 明信片 / 藏品」判，
+             * 隐藏地点本身就是常驻可见的，所以这里直接算已发现。
              */
-            discovered: visited.has(name) || cards.some(card => card.owned),
+            discovered: !!city.is_lock_hide || visited.has(name) || cards.some(card => card.owned),
             cards,
             image: String(city.icon || ''),
             position: city.city_pos || { x: 0, y: 0 },

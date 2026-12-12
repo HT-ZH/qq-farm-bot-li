@@ -294,6 +294,8 @@ test('活动 DTO 汇总配置表：11 城、10 食物、5 玩具、40 张明信�
     assert.equal(activity.activityId, '2026122501');
     assert.equal(activity.cities.length, 11);
     assert.equal(activity.cities.filter(city => city.hidden).length, 1, '熊猫基地是隐藏地点');
+    // 隐藏地点常驻可见：官方 QQ 小程序实测本号无日记/无明信片/无藏品，熊猫基地仍显示真名+彩色并计入 3/11
+    assert.equal(activity.cities.find(city => city.name === '熊猫基地').discovered, true);
     assert.equal(activity.foods.length, 10);
     assert.equal(activity.toys.length, 5);
     assert.equal(activity.collection.total, 40);
